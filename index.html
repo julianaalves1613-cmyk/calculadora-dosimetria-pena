@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Calculadora de Dosimetria da Pena</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #F1EDE1;
+    --paper-card: #E9E3D2;
+    --paper-card-2: #FAF8F1;
+    --ink: #1E2330;
+    --ink-soft: #565B6B;
+    --ink-faint: #8B8D7E;
+    --wine: #7A2331;
+    --wine-deep: #591821;
+    --wine-tint: #7A233114;
+    --forest: #33513B;
+    --forest-tint: #33513B14;
+    --gold: #9C7A32;
+    --divider: #D2C8AE;
+    --divider-soft: #E3DAC4;
+    --danger: #A8333A;
+    --font-display: 'Fraunces', serif;
+    --font-body: 'Source Sans 3', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --radius: 3px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(30,35,48,0.035) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+  .app{ max-width: 1240px; margin: 0 auto; padding: 28px 20px 80px; }
+
+  /* ---------- Header ---------- */
+  .masthead{
+    display:flex; align-items:flex-end; justify-content:space-between;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 14px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .masthead .title-block .eyebrow{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--wine);
+    font-weight: 600;
+  }
+  .masthead h1{
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 34px;
+    margin: 4px 0 0;
+    letter-spacing: -0.01em;
+  }
+  .case-field{
+    display:flex; flex-direction:column; gap:4px; align-items:flex-end;
+  }
+  .case-field label{ font-size: 11px; color: var(--ink-faint); font-family: var(--font-mono); letter-spacing:.04em;}
+  .case-field input{
+    font-family: var(--font-mono);
+    background: var(--paper-card-2);
+    border: 1px solid var(--divider);
+    padding: 7px 10px;
+    font-size: 13px;
+    color: var(--ink);
+    width: 220px;
+    border-radius: var(--radius);
+  }
+  .case-field input:focus{ outline: 2px solid var(--wine); outline-offset: 1px;}
+
+  /* ---------- Layout ---------- */
+  .layout{
+    display:grid;
+    grid-template-columns: 168px 1fr 292px;
+    gap: 22px;
+    align-items: start;
+  }
+  @media (max-width: 980px){
+    .layout{ grid-template-columns: 1fr; }
+    .spine{ order:1; flex-direction: row; overflow-x:auto; width:100%; padding-bottom: 4px;}
+    .stage{ order:2; }
+    .ledger{ order:3; position: static; }
+  }
+
+  /* ---------- Spine (dossier tabs) ---------- */
+  .spine{
+    display:flex; flex-direction:column; gap:8px;
+    position: sticky; top: 20px;
+  }
+  .tab{
+    display:flex; align-items:center; gap:10px;
+    background: var(--paper-card);
+    border: 1px solid var(--divider);
+    border-left: 5px solid var(--tab-color, var(--ink-faint));
+    padding: 10px 10px 10px 12px;
+    cursor:pointer;
+    font-family: var(--font-body);
+    font-weight:600;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    transition: transform .12s ease, background .12s ease;
+    white-space: nowrap;
+  }
+  .tab .num{
+    font-family: var(--font-display);
+    font-size: 18px;
+    color: var(--tab-color, var(--ink-faint));
+    line-height: 1;
+    min-width: 20px;
+  }
+  .tab.active{
+    background: var(--paper-card-2);
+    color: var(--ink);
+    transform: translateX(3px);
+    box-shadow: 2px 2px 0 rgba(30,35,48,0.06);
+  }
+  .tab:hover{ background: var(--paper-card-2); }
+  .tab .done-mark{ margin-left:auto; font-size:11px; color: var(--forest); font-family: var(--font-mono);}
+
+  /* ---------- Stage (main panel) ---------- */
+  .stage{
+    background: var(--paper-card-2);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius);
+    padding: 26px 28px 30px;
+    min-height: 420px;
+  }
+  .stage-head{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    border-bottom: 1px solid var(--divider-soft);
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+    gap: 16px;
+  }
+  .stage-head .eyebrow{
+    font-family: var(--font-mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+    color: var(--wine); font-weight:600; margin-bottom:4px;
+  }
+  .stage-head h2{
+    font-family: var(--font-display); font-size: 24px; font-weight:600; margin:0;
+  }
+  .stage-head .legal-basis{
+    font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-faint);
+    text-align:right; line-height:1.5; max-width: 220px;
+  }
+  .note{
+    background: var(--forest-tint);
+    border-left: 3px solid var(--forest);
+    padding: 10px 14px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    line-height:1.55;
+    margin-bottom: 18px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .warn{
+    background: var(--wine-tint);
+    border-left: 3px solid var(--wine);
+  }
+
+  .field-row{ display:grid; grid-template-columns: 1fr 1fr 1fr; gap:14px; margin-bottom: 18px;}
+  @media (max-width:640px){ .field-row{ grid-template-columns:1fr 1fr 1fr; } }
+  .field{ display:flex; flex-direction:column; gap:5px; }
+  .field label{ font-size:11.5px; font-weight:600; color: var(--ink-soft);}
+  .field input, .field select{
+    font-family: var(--font-mono);
+    padding: 8px 10px;
+    border:1px solid var(--divider);
+    background: var(--paper);
+    font-size: 14px;
+    border-radius: var(--radius);
+    color: var(--ink);
+  }
+  .field input:focus, .field select:focus{ outline: 2px solid var(--wine); outline-offset:1px;}
+
+  .circ-list{ display:flex; flex-direction:column; gap:0; }
+  .circ-item{
+    display:grid; grid-template-columns: 1fr 220px; gap: 14px;
+    align-items:center;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--divider-soft);
+  }
+  .circ-item:last-child{ border-bottom:none; }
+  .circ-item .c-label{ font-size:13.5px; }
+  .circ-item .c-label .art{ display:block; font-family:var(--font-mono); font-size:10.5px; color:var(--ink-faint); margin-top:2px;}
+  .seg{
+    display:flex; border:1px solid var(--divider); border-radius: var(--radius); overflow:hidden;
+  }
+  .seg button{
+    flex:1; border:none; background: var(--paper); padding:7px 6px; font-size:11.5px;
+    font-family: var(--font-body); font-weight:600; color: var(--ink-faint); cursor:pointer;
+    border-right: 1px solid var(--divider);
+  }
+  .seg button:last-child{ border-right:none; }
+  .seg button.sel-fav{ background: var(--forest); color:#fff; }
+  .seg button.sel-desfav{ background: var(--wine); color:#fff; }
+  .seg button.sel-neutro{ background: var(--ink-faint); color:#fff; }
+
+  .check-list{ display:flex; flex-direction:column; gap:0; }
+  .check-item{
+    display:flex; align-items:flex-start; gap:10px;
+    padding: 9px 0; border-bottom: 1px solid var(--divider-soft);
+  }
+  .check-item:last-child{ border-bottom:none;}
+  .check-item input[type=checkbox]{ margin-top:3px; accent-color: var(--wine); width:15px;height:15px; flex-shrink:0;}
+  .check-item .c-label{ font-size:13.5px; line-height:1.4;}
+  .check-item .c-label .art{ display:block; font-family:var(--font-mono); font-size:10.5px; color:var(--ink-faint); margin-top:2px;}
+
+  .cause-block{
+    border:1px solid var(--divider-soft); border-radius: var(--radius); padding: 12px 14px; margin-bottom:10px;
+  }
+  .cause-block.on{ border-color: var(--wine); background: var(--wine-tint); }
+  .cause-block .ch-row{ display:flex; align-items:center; gap:10px; }
+  .cause-block input[type=checkbox]{ accent-color: var(--wine); width:15px; height:15px;}
+  .cause-block .c-label{ font-size:13.5px; font-weight:600; flex:1; }
+  .cause-block .c-label .art{ display:block; font-family:var(--font-mono); font-size:10.5px; color:var(--ink-faint); font-weight:400; margin-top:2px;}
+  .cause-block .slider-row{ display:flex; align-items:center; gap:12px; margin-top:10px; padding-left:25px; }
+  .cause-block .slider-row input[type=range]{ flex:1; accent-color: var(--wine); }
+  .cause-block .slider-row .frac-val{ font-family: var(--font-mono); font-size:13px; min-width:52px; text-align:right; font-weight:600; }
+  .custom-cause{ display:flex; gap:10px; align-items:center; margin-top: 14px; flex-wrap:wrap; }
+  .custom-cause select, .custom-cause input{ font-family: var(--font-mono); border:1px solid var(--divider); padding:7px 9px; border-radius:var(--radius); font-size:13px;}
+  .btn-add{
+    background: var(--ink); color:#fff; border:none; padding: 8px 14px; font-size:12.5px; font-weight:600;
+    border-radius: var(--radius); cursor:pointer; font-family: var(--font-body);
+  }
+  .custom-list{ margin-top:12px; display:flex; flex-direction:column; gap:6px;}
+  .custom-list .ci{ display:flex; justify-content:space-between; align-items:center; font-size:13px; background:var(--paper); border:1px solid var(--divider-soft); padding:7px 10px; border-radius:var(--radius);}
+  .custom-list .ci button{ background:none; border:none; color:var(--wine); cursor:pointer; font-size:12px; font-weight:600;}
+
+  .radio-row{ display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
+  .radio-pill{
+    border:1px solid var(--divider); border-radius: 999px; padding: 7px 14px; font-size:12.5px; cursor:pointer;
+    font-weight:600; color:var(--ink-soft); background: var(--paper);
+  }
+  .radio-pill.active{ background: var(--ink); color:#fff; border-color:var(--ink); }
+
+  .toggle-row{ display:flex; align-items:center; gap:10px; margin-bottom: 14px; font-size:13px; }
+  .toggle-row input{ accent-color: var(--wine); width:16px; height:16px;}
+
+  .result-banner{
+    margin-top: 20px; padding: 16px 18px; border:1px dashed var(--wine); border-radius: var(--radius);
+    background: var(--paper);
+    font-family: var(--font-mono); font-size: 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
+  }
+  .result-banner .big{ font-family: var(--font-display); font-size: 22px; color: var(--wine-deep); font-weight:600; }
+
+  /* ---------- Ledger (right rail) ---------- */
+  .ledger{
+    background: var(--ink); color: var(--paper);
+    border-radius: var(--radius);
+    padding: 20px 20px 22px;
+    position: sticky; top:20px;
+  }
+  .ledger h3{
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    color: #C9B98A; margin: 0 0 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 10px;
+  }
+  .ledger .row{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding: 8px 0; border-bottom: 1px dashed rgba(255,255,255,0.12);
+    font-size: 12.5px;
+  }
+  .ledger .row .lab{ color: rgba(241,237,225,0.65); }
+  .ledger .row .val{ font-family: var(--font-mono); font-weight:600; text-align:right; }
+  .ledger .row.final{ border-bottom:none; margin-top:6px; padding-top:14px; border-top: 2px solid var(--wine); }
+  .ledger .row.final .val{ font-family: var(--font-display); font-size: 19px; color: #E7B8A0; }
+  .ledger .seal{
+    margin-top: 18px; text-align:center; padding: 14px 10px;
+    border: 2px solid var(--wine); border-radius: 50%;
+    width: 108px; height:108px; display:flex; align-items:center; justify-content:center; flex-direction:column;
+    margin-left:auto; margin-right:auto; transform: rotate(-6deg); opacity:0.92;
+  }
+  .ledger .seal .r1{ font-family: var(--font-display); font-size:11px; color:#E7B8A0; letter-spacing:.05em;}
+  .ledger .seal .r2{ font-family: var(--font-mono); font-size:9px; color: rgba(241,237,225,0.7); margin-top:4px; letter-spacing:.08em;}
+  .btn-copy{
+    width:100%; margin-top:18px; background: var(--wine); color:#fff; border:none; padding:11px; font-weight:700;
+    font-size:13px; border-radius: var(--radius); cursor:pointer; font-family: var(--font-body);
+  }
+  .btn-copy:hover{ background: var(--wine-deep); }
+
+  .nav-btns{ display:flex; justify-content:space-between; margin-top: 24px; }
+  .nav-btns button{
+    background: var(--paper); border:1px solid var(--ink); color: var(--ink); padding: 9px 18px; font-weight:700;
+    font-size:12.5px; cursor:pointer; border-radius: var(--radius); font-family: var(--font-body);
+  }
+  .nav-btns button.primary{ background: var(--ink); color:#fff; }
+  .nav-btns button:disabled{ opacity:.3; cursor:default; }
+
+  .memoria-box{
+    white-space: pre-wrap; font-family: var(--font-mono); font-size: 12px; line-height:1.7;
+    background: var(--paper); border:1px solid var(--divider); padding:18px; border-radius: var(--radius);
+    max-height: 480px; overflow-y:auto;
+  }
+  .copied-flag{ font-size:11px; color: var(--forest); font-weight:700; margin-left:8px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="masthead">
+    <div class="title-block">
+      <div class="eyebrow">Instrumento de apoio técnico &nbsp;·&nbsp; Art. 68, CP</div>
+      <h1>Calculadora de Dosimetria da Pena</h1>
+    </div>
+    <div class="case-field">
+      <label for="caseId">Identificação do processo (opcional)</label>
+      <input id="caseId" type="text" placeholder="ex: 0001234-56.2026.8.26.0224" />
+    </div>
+  </div>
+
+  <div class="layout">
+
+    <!-- SPINE -->
+    <nav class="spine" id="spine"></nav>
+
+    <!-- STAGE -->
+    <main class="stage" id="stage"></main>
+
+    <!-- LEDGER -->
+    <aside class="ledger" id="ledger"></aside>
+
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DADOS DE REFERÊNCIA
+   ============================================================ */
+const CIRCUNSTANCIAS = [
+  {key:'culpabilidade', label:'Culpabilidade', art:'Art. 59, caput'},
+  {key:'antecedentes', label:'Antecedentes', art:'Art. 59, caput'},
+  {key:'conduta', label:'Conduta social', art:'Art. 59, caput'},
+  {key:'personalidade', label:'Personalidade do agente', art:'Art. 59, caput'},
+  {key:'motivos', label:'Motivos do crime', art:'Art. 59, caput'},
+  {key:'circunstancias', label:'Circunstâncias do crime', art:'Art. 59, caput'},
+  {key:'consequencias', label:'Consequências do crime', art:'Art. 59, caput'},
+  {key:'vitima', label:'Comportamento da vítima', art:'Art. 59, caput'},
+];
+
+const PRESCRICAO_TABELA = [
+  {maxAnos: 1, prazo: 3},
+  {maxAnos: 2, prazo: 4},
+  {maxAnos: 4, prazo: 8},
+  {maxAnos: 8, prazo: 12},
+  {maxAnos: 12, prazo: 16},
+  {maxAnos: Infinity, prazo: 20},
+];
+
+/* ============================================================
+   ESTADO
+   ============================================================ */
+const state = {
+  step: 0,
+  penaMin: {anos:6, meses:0, dias:0},
+  penaMax: {anos:20, meses:0, dias:0},
+  tipoPena: 'reclusao',
+  customCauses: [],
+  fase2Causas: [],
+  fase1Base: 'minima', // 'minima' (pena mínima) ou 'personalizado' (valor digitado, ex: intervalo)
+  fase1BaseCustom: {anos:0, meses:0, dias:0},
+  fase1Override: {fracTexto:'', pctTexto:''},
+  reincidente: false,
+  circFavoraveis: null, // null = auto
+  tipoPrescricao: 'ppe',
+  reduzMetadePrescricao: false,
+};
+
+const STEPS = [
+  {id:'fase1', label:'Pena-base', color:'#7A2331'},
+  {id:'fase2', label:'Agrav. / Atenu.', color:'#9C7A32'},
+  {id:'fase3', label:'Causas Especiais', color:'#33513B'},
+  {id:'regime', label:'Regime Inicial', color:'#1E2330'},
+  {id:'prescricao', label:'Prescrição', color:'#565B6B'},
+  {id:'memoria', label:'Memória de Cálculo', color:'#7A2331'},
+];
+
+/* ============================================================
+   HELPERS DE CONVERSÃO (convenção forense: 1 ano=360d, 1 mês=30d)
+   ============================================================ */
+function ymdToDias(o){ return (o.anos||0)*360 + (o.meses||0)*30 + (o.dias||0); }
+function diasToYMD(totalDiasFloat){
+  let total = Math.round(totalDiasFloat);
+  const anos = Math.floor(total/360);
+  total -= anos*360;
+  const meses = Math.floor(total/30);
+  const dias = total - meses*30;
+  return {anos, meses, dias};
+}
+function fmtYMD(o){
+  const parts = [];
+  if(o.anos) parts.push(o.anos + (o.anos===1?' ano':' anos'));
+  if(o.meses) parts.push(o.meses + (o.meses===1?' mês':' meses'));
+  if(o.dias) parts.push(o.dias + (o.dias===1?' dia':' dias'));
+  if(parts.length===0) return '0 dia';
+  return parts.join(', ');
+}
+function fmtDiasCurto(dias){ return fmtYMD(diasToYMD(dias)); }
+
+function parseFracOrPct(fracTexto, pctTexto){
+  fracTexto = (fracTexto||'').trim();
+  pctTexto = (pctTexto||'').trim();
+  let frac = null, fracLabel = null;
+  if(fracTexto){
+    const m = fracTexto.match(/^(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)$/);
+    if(m){
+      const num = parseFloat(m[1].replace(',','.'));
+      const den = parseFloat(m[2].replace(',','.'));
+      if(den > 0){ frac = num/den; fracLabel = m[1] + '/' + m[2]; }
+    } else {
+      const v = parseFloat(fracTexto.replace(',','.').replace('%',''));
+      if(!isNaN(v) && v>0){ frac = v>1 ? v/100 : v; fracLabel = (Math.round(frac*1000)/10) + '%'; }
+    }
+  }
+  if(frac===null && pctTexto){
+    const pct = parseFloat(pctTexto);
+    if(!isNaN(pct) && pct>0){ frac = pct/100; fracLabel = pct + '%'; }
+  }
+  return (frac!==null && frac>0) ? {frac, fracLabel} : null;
+}
+
+/* ============================================================
+   CÁLCULOS
+   ============================================================ */
+function calcFase1(){
+  const min = ymdToDias(state.penaMin);
+  const max = ymdToDias(state.penaMax);
+  const range = Math.max(max - min, 0);
+  const usaMinima = state.fase1Base === 'minima';
+  const baseValor = usaMinima ? min : ymdToDias(state.fase1BaseCustom);
+  const defaultLabel = usaMinima ? '1/6 (referência sobre a pena mínima)' : '1/8 (referência sobre o intervalo)';
+  const override = parseFracOrPct(state.fase1Override.fracTexto, state.fase1Override.pctTexto);
+  const frac = override ? override.frac : 0;
+  const fracLabel = override ? override.fracLabel : '—';
+  const unidade = baseValor * frac;
+  const penaBase = min + unidade;
+  return {min, max, range, baseValor, usaMinima, defaultLabel, unidade, frac, fracLabel, penaBase, houveAumento: unidade > 0};
+}
+
+function calcFase2(f1){
+  let delta = 0;
+  const trilha = [];
+  state.fase2Causas.forEach(c=>{
+    const d = f1.penaBase * c.frac;
+    const efetivo = c.sinal === 'agravante' ? d : -d;
+    delta += efetivo;
+    trilha.push({...c, delta: efetivo});
+  });
+  const bruto = f1.penaBase + delta;
+  const estourouMinimo = bruto < f1.min;
+  const pena2 = Math.max(bruto, f1.min);
+  return {trilha, bruto, estourouMinimo, pena2};
+}
+
+function calcFase3(f2){
+  let atual = f2.pena2;
+  const trilha = [];
+  // Ordem adotada: aumentos primeiro, diminuição incide sobre o resultado (prática mais comum;
+  // ponto sem posição 100% pacificada na jurisprudência — ver nota na tela).
+  state.customCauses.filter(c=>c.sinal==='aumento').forEach(c=>{
+    const delta = atual * c.frac;
+    const antes = atual;
+    atual = atual + delta;
+    trilha.push({tipo:'aumento', label:c.label, art:'—', frac:c.frac, fracLabel:c.fracLabel, antes, depois:atual, delta});
+  });
+  state.customCauses.filter(c=>c.sinal==='diminuicao').forEach(c=>{
+    const delta = atual * c.frac;
+    const antes = atual;
+    atual = atual - delta;
+    trilha.push({tipo:'diminuicao', label:c.label, art:'—', frac:c.frac, fracLabel:c.fracLabel, antes, depois:atual, delta:-delta});
+  });
+  return {penaFinal: Math.max(atual,0), trilha};
+}
+
+function calcRegime(penaFinalDias, f1){
+  const anos = penaFinalDias/360;
+  const favoraveis = state.circFavoraveis===null ? !f1.houveAumento : state.circFavoraveis;
+  let regime;
+  if(state.tipoPena==='reclusao'){
+    if(anos > 8) regime = 'Fechado';
+    else if(anos > 4) regime = state.reincidente ? 'Fechado' : 'Semiaberto';
+    else regime = state.reincidente ? 'Semiaberto' : (favoraveis ? 'Aberto' : 'Semiaberto');
+  } else {
+    if(anos > 4) regime = 'Semiaberto';
+    else regime = state.reincidente ? 'Semiaberto' : 'Aberto';
+  }
+  return {regime, favoraveis};
+}
+
+function calcPrescricao(penaBaseAnos){
+  let prazo = PRESCRICAO_TABELA.find(t=>penaBaseAnos <= t.maxAnos).prazo;
+  const reduzida = state.reduzMetadePrescricao;
+  if(reduzida) prazo = prazo/2;
+  return {prazo, reduzida};
+}
+
+/* ============================================================
+   RENDER: SPINE
+   ============================================================ */
+function renderSpine(){
+  const nav = document.getElementById('spine');
+  nav.innerHTML = '';
+  STEPS.forEach((s,i)=>{
+    const el = document.createElement('div');
+    el.className = 'tab' + (state.step===i ? ' active':'');
+    el.style.setProperty('--tab-color', s.color);
+    el.innerHTML = `<span class="num">${String(i+1).padStart(2,'0')}</span><span>${s.label}</span>`;
+    el.addEventListener('click', ()=>{ state.step = i; renderAll(); });
+    nav.appendChild(el);
+  });
+}
+
+/* ============================================================
+   RENDER: LEDGER
+   ============================================================ */
+function renderLedger(){
+  const f1 = calcFase1();
+  const f2 = calcFase2(f1);
+  const f3 = calcFase3(f2);
+  const reg = calcRegime(f3.penaFinal, f1);
+  const presc = calcPrescricao(f3.penaFinal/360);
+
+  const el = document.getElementById('ledger');
+  el.innerHTML = `
+    <h3>Ficha de Cálculo</h3>
+    <div class="row"><span class="lab">Pena mínima legal</span><span class="val">${fmtDiasCurto(f1.min)}</span></div>
+    <div class="row"><span class="lab">Pena máxima legal</span><span class="val">${fmtDiasCurto(f1.max)}</span></div>
+    <div class="row"><span class="lab">1ª fase — pena-base</span><span class="val">${fmtDiasCurto(f1.penaBase)}</span></div>
+    <div class="row"><span class="lab">2ª fase — provisória</span><span class="val">${fmtDiasCurto(f2.pena2)}</span></div>
+    <div class="row final"><span class="lab" style="color:#F1EDE1;">Pena definitiva</span><span class="val">${fmtDiasCurto(f3.penaFinal)}</span></div>
+    <div class="row"><span class="lab">Regime inicial</span><span class="val">${reg.regime}</span></div>
+    <div class="row"><span class="lab">Prescrição (${presc.reduzida? 'reduzida':'integral'})</span><span class="val">${presc.prazo} anos</span></div>
+    <div class="seal">
+      <div class="r1">Em Cálculo</div>
+      <div class="r2">Art. 68, CP</div>
+    </div>
+    <button class="btn-copy" id="btnCopiar">Copiar memória de cálculo</button>
+  `;
+  document.getElementById('btnCopiar').addEventListener('click', copiarMemoria);
+}
+
+/* ============================================================
+   RENDER: STAGE — cada fase
+   ============================================================ */
+function renderStage(){
+  const stage = document.getElementById('stage');
+  const id = STEPS[state.step].id;
+  if(id==='fase1') stage.innerHTML = viewFase1();
+  else if(id==='fase2') stage.innerHTML = viewFase2();
+  else if(id==='fase3') stage.innerHTML = viewFase3();
+  else if(id==='regime') stage.innerHTML = viewRegime();
+  else if(id==='prescricao') stage.innerHTML = viewPrescricao();
+  else if(id==='memoria') stage.innerHTML = viewMemoria();
+  attachStageEvents(id);
+  renderNavBtns();
+}
+
+function viewFase1(){
+  const f1 = calcFase1();
+  return `
+    <div class="stage-head">
+      <div>
+        <div class="eyebrow">1ª Fase</div>
+        <h2>Pena-base</h2>
+      </div>
+      <div class="legal-basis">Art. 59, caput, CP<br/>Circunstâncias judiciais</div>
+    </div>
+    <div class="note">Informe a pena mínima e a fração a aplicar. O STJ aceita, como critérios de referência, 1/6 sobre a pena mínima (piso) ou 1/8 sobre o intervalo entre a pena mínima e máxima — por circunstância judicial desfavorável. Se houver mais de uma circunstância, pode informar direto a fração já somada (ex: <strong>2/8</strong> para duas circunstâncias no critério do intervalo). O juiz não está vinculado a nenhum dos dois critérios — a fundamentação concreta é o que importa.</div>
+
+    <div class="field-row">
+      <div class="field"><label>Pena mínima — anos</label><input type="number" min="0" id="minAnos" value="${state.penaMin.anos}"/></div>
+      <div class="field"><label>meses</label><input type="number" min="0" max="11" id="minMeses" value="${state.penaMin.meses}"/></div>
+      <div class="field"><label>dias</label><input type="number" min="0" max="29" id="minDias" value="${state.penaMin.dias}"/></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Pena máxima — anos <span style="font-weight:400; color:var(--ink-faint);">(opcional aqui; usada na prescrição)</span></label><input type="number" min="0" id="maxAnos" value="${state.penaMax.anos}"/></div>
+      <div class="field"><label>meses</label><input type="number" min="0" max="11" id="maxMeses" value="${state.penaMax.meses}"/></div>
+      <div class="field"><label>dias</label><input type="number" min="0" max="29" id="maxDias" value="${state.penaMax.dias}"/></div>
+    </div>
+    <div class="field" style="max-width:220px; margin-bottom:20px;">
+      <label>Espécie de pena</label>
+      <select id="tipoPena">
+        <option value="reclusao" ${state.tipoPena==='reclusao'?'selected':''}>Reclusão</option>
+        <option value="detencao" ${state.tipoPena==='detencao'?'selected':''}>Detenção</option>
+      </select>
+    </div>
+
+    <div class="custom-cause" style="margin-bottom:14px;">
+      <div class="field" style="max-width:420px;">
+        <label style="font-size:10.5px;">Base para aplicar a fração</label>
+        <div class="seg" data-key="__fase1base">
+          <button data-v="minima" class="${state.fase1Base==='minima'?'sel-neutro':''}">Pena mínima (ex: 1/6)</button>
+          <button data-v="personalizado" class="${state.fase1Base==='personalizado'?'sel-neutro':''}">Valor digitado (ex: intervalo, 1/8)</button>
+        </div>
+      </div>
+    </div>
+    ${state.fase1Base==='personalizado' ? `
+    <div class="field-row" style="max-width:520px;">
+      <div class="field"><label>Valor base — anos</label><input type="number" min="0" id="baseCustomAnos" value="${state.fase1BaseCustom.anos}"/></div>
+      <div class="field"><label>meses</label><input type="number" min="0" max="11" id="baseCustomMeses" value="${state.fase1BaseCustom.meses}"/></div>
+      <div class="field"><label>dias</label><input type="number" min="0" max="29" id="baseCustomDias" value="${state.fase1BaseCustom.dias}"/></div>
+      <button class="btn-add" id="btnPreencherIntervalo" style="align-self:flex-end;">Preencher com máx − mín</button>
+    </div>` : ''}
+
+    <div class="custom-cause" style="margin-bottom:18px;">
+      <div class="field" style="max-width:140px;">
+        <label style="font-size:10.5px;">Fração a aplicar</label>
+        <input type="text" id="fase1FracTexto" placeholder="ex: ${f1.usaMinima?'1/6':'1/8'} ou 2/8" value="${state.fase1Override.fracTexto}"/>
+      </div>
+      <span style="color:var(--ink-faint); font-size:12px;">ou</span>
+      <div class="field" style="max-width:110px;">
+        <label style="font-size:10.5px;">Porcentagem</label>
+        <input type="number" id="fase1FracPct" placeholder="ex: 15" value="${state.fase1Override.pctTexto}"/>
+      </div>
+      <button class="btn-add" id="btnResetFase1" style="align-self:flex-end;">Limpar fração</button>
+    </div>
+
+    <div class="result-banner">
+      <div>Base escolhida: <strong>${f1.usaMinima?'pena mínima':'valor digitado'} (${fmtDiasCurto(f1.baseValor)})</strong> &nbsp;|&nbsp; Fração aplicada: <strong>${f1.fracLabel}</strong> &nbsp;|&nbsp; Incremento: <strong>${fmtDiasCurto(f1.unidade)}</strong></div>
+      <div class="big">Pena-base: ${fmtDiasCurto(f1.penaBase)}</div>
+    </div>
+  `;
+}
+
+function viewFase2(){
+  const f1 = calcFase1();
+  const f2 = calcFase2(f1);
+  return `
+    <div class="stage-head">
+      <div>
+        <div class="eyebrow">2ª Fase</div>
+        <h2>Agravantes e Atenuantes</h2>
+      </div>
+      <div class="legal-basis">Arts. 61, 62, 65 e 66, CP<br/>Súmula 231, STJ</div>
+    </div>
+    <div class="note">Prática usual dos tribunais: cada agravante/atenuante genérica corresponde a 1/6 sobre a pena-base (fração de referência, ajustável). A fração de cada item incide sobre a pena-base fixada na 1ª fase. A soma nunca reduz a pena abaixo do mínimo legal (Súmula 231/STJ).</div>
+
+    <h3 style="font-family:var(--font-mono); font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); margin: 4px 0 8px;">Agravante ou atenuante</h3>
+    <div class="custom-cause">
+      <input type="text" id="fase2Label" placeholder="Descrição (ex: reincidência)" style="flex:1; min-width:200px;"/>
+      <select id="fase2Sinal">
+        <option value="agravante">Agravante (+)</option>
+        <option value="atenuante">Atenuante (−)</option>
+      </select>
+    </div>
+    <div class="custom-cause" style="margin-top:8px;">
+      <div class="field" style="max-width:140px;">
+        <label style="font-size:10.5px;">Fração (ex: 1/6)</label>
+        <input type="text" id="fase2FracTexto" placeholder="1/6"/>
+      </div>
+      <span style="color:var(--ink-faint); font-size:12px;">ou</span>
+      <div class="field" style="max-width:110px;">
+        <label style="font-size:10.5px;">Porcentagem</label>
+        <input type="number" id="fase2FracPct" placeholder="ex: 20" min="0" max="100"/>
+      </div>
+      <button class="btn-add" id="btnAddFase2Causa" style="align-self:flex-end;">Adicionar</button>
+    </div>
+    <div class="note" style="margin-top:12px; margin-bottom:0;">Preencha a fração (ex: <strong>1/6</strong>) OU a porcentagem — não precisa das duas. Se preencher as duas, a fração tem prioridade. Adicione uma entrada para cada agravante/atenuante (ex: reincidência +1/6, confissão espontânea −1/6).</div>
+    <div id="fase2Erro" style="display:none; color:var(--danger); font-size:12.5px; font-weight:600; margin-top:8px;"></div>
+    <div class="custom-list">
+      ${state.fase2Causas.map((c,i)=>`
+        <div class="ci"><span>${c.label} — ${c.sinal==='agravante'?'+':'−'}${c.fracLabel || (Math.round(c.frac*100)+'%')}</span><button data-idx="${i}" class="btnRemFase2">remover</button></div>
+      `).join('')}
+    </div>
+
+    ${f2.estourouMinimo ? `<div class="note warn" style="margin-top:14px;">O resultado bruto (${fmtDiasCurto(f2.bruto)}) ficaria abaixo do mínimo legal — aplicado o piso de ${fmtDiasCurto(f1.min)} (Súmula 231/STJ).</div>` : ''}
+    <div class="result-banner">
+      <div>Pena-base (1ª fase): <strong>${fmtDiasCurto(f1.penaBase)}</strong></div>
+      <div class="big">Pena provisória: ${fmtDiasCurto(f2.pena2)}</div>
+    </div>
+  `;
+}
+
+function viewFase3(){
+  const f1 = calcFase1(); const f2 = calcFase2(f1); const f3 = calcFase3(f2);
+  return `
+    <div class="stage-head">
+      <div>
+        <div class="eyebrow">3ª Fase</div>
+        <h2>Causas de Aumento e Diminuição</h2>
+      </div>
+      <div class="legal-basis">Frações fixadas em lei<br/>Aplicação em cascata sobre o resultado anterior</div>
+    </div>
+    <div class="note">As frações desta fase são as previstas no próprio tipo penal ou dispositivo aplicável (ex: tentativa = 1/3 a 2/3; concurso formal = 1/6 até metade) — não são estimativas. Informe a causa e a fração exata do seu caso. A ordem adotada é: aumentos primeiro, diminuição incide sobre o resultado — esse é um ponto sem posição 100% pacificada na jurisprudência, então revise se o seu caso pede a ordem inversa.</div>
+
+    <h3 style="font-family:var(--font-mono); font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); margin: 4px 0 8px;">Causas de aumento ou diminuição</h3>
+    <div class="custom-cause">
+      <input type="text" id="customLabel" placeholder="Descrição (ex: tentativa, art. 14, II)" style="flex:1; min-width:200px;"/>
+      <select id="customSinal">
+        <option value="aumento">Aumento</option>
+        <option value="diminuicao">Diminuição</option>
+      </select>
+    </div>
+    <div class="custom-cause" style="margin-top:8px;">
+      <div class="field" style="max-width:140px;">
+        <label style="font-size:10.5px;">Fração (ex: 1/6)</label>
+        <input type="text" id="customFracTexto" placeholder="1/6"/>
+      </div>
+      <span style="color:var(--ink-faint); font-size:12px;">ou</span>
+      <div class="field" style="max-width:110px;">
+        <label style="font-size:10.5px;">Porcentagem</label>
+        <input type="number" id="customFrac" placeholder="ex: 33" min="0" max="100"/>
+      </div>
+      <button class="btn-add" id="btnAddCustom" style="align-self:flex-end;">Adicionar</button>
+    </div>
+    <div class="note" style="margin-top:12px; margin-bottom:0;">Preencha a fração (ex: <strong>1/6</strong>, <strong>2/3</strong>) OU a porcentagem — não precisa das duas. Se preencher as duas, a fração tem prioridade. Se houver duas causas de aumento (ou duas de diminuição) previstas na Parte Especial do CP, lembre-se do art. 68, parágrafo único: você pode optar por lançar só a mais gravosa, em vez de somar as duas.</div>
+    <div id="customErro" style="display:none; color:var(--danger); font-size:12.5px; font-weight:600; margin-top:8px;"></div>
+    <div class="custom-list">
+      ${state.customCauses.map((c,i)=>`
+        <div class="ci"><span>${c.label} — ${c.sinal==='aumento'?'+':'−'}${c.fracLabel || (Math.round(c.frac*100)+'%')}</span><button data-idx="${i}" class="btnRemCustom">remover</button></div>
+      `).join('')}
+    </div>
+
+    <div class="result-banner">
+      <div>Pena antes da 3ª fase: <strong>${fmtDiasCurto(f2.pena2)}</strong></div>
+      <div class="big">Pena definitiva: ${fmtDiasCurto(f3.penaFinal)}</div>
+    </div>
+  `;
+}
+
+function viewRegime(){
+  const f1 = calcFase1(); const f2 = calcFase2(f1); const f3 = calcFase3(f2);
+  const reg = calcRegime(f3.penaFinal, f1);
+  return `
+    <div class="stage-head">
+      <div><div class="eyebrow">Regime</div><h2>Regime Inicial de Cumprimento</h2></div>
+      <div class="legal-basis">Art. 33, §2º e §3º, CP</div>
+    </div>
+    <div class="note">Considera a pena definitiva, a espécie de pena (reclusão/detenção), a reincidência e a favorabilidade das circunstâncias judiciais da 1ª fase.</div>
+    <div class="toggle-row"><input type="checkbox" id="chkReincidente" ${state.reincidente?'checked':''}/><label for="chkReincidente">Réu reincidente</label></div>
+    <div class="field" style="max-width:280px; margin-bottom:12px;">
+      <label>Circunstâncias judiciais (1ª fase)</label>
+      <select id="favoraveis">
+        <option value="auto" ${state.circFavoraveis===null?'selected':''}>Automático (com base na 1ª fase: ${f1.houveAumento?'desfavoráveis':'favoráveis'})</option>
+        <option value="sim" ${state.circFavoraveis===true?'selected':''}>Considerar favoráveis</option>
+        <option value="nao" ${state.circFavoraveis===false?'selected':''}>Considerar desfavoráveis</option>
+      </select>
+    </div>
+    <div class="result-banner">
+      <div>Pena definitiva: <strong>${fmtDiasCurto(f3.penaFinal)}</strong> &nbsp;|&nbsp; Espécie: <strong>${state.tipoPena==='reclusao'?'Reclusão':'Detenção'}</strong></div>
+      <div class="big">Regime: ${reg.regime}</div>
+    </div>
+  `;
+}
+
+function viewPrescricao(){
+  const f1 = calcFase1(); const f2 = calcFase2(f1); const f3 = calcFase3(f2);
+  const baseAnos = state.tipoPrescricao==='ppp' ? f1.max/360 : f3.penaFinal/360;
+  const presc = calcPrescricao(baseAnos);
+  return `
+    <div class="stage-head">
+      <div><div class="eyebrow">Prescrição</div><h2>Prazo Prescricional</h2></div>
+      <div class="legal-basis">Art. 109, CP (red. Lei 12.234/2010)<br/>Art. 115, CP</div>
+    </div>
+    <div class="note">A pretensão punitiva (antes do trânsito em julgado) considera a pena máxima em abstrato. A pretensão executória (após o trânsito) considera a pena efetivamente aplicada.</div>
+    <div class="radio-row">
+      <div class="radio-pill ${state.tipoPrescricao==='ppp'?'active':''}" data-val="ppp">Pretensão Punitiva (pena máx. abstrata)</div>
+      <div class="radio-pill ${state.tipoPrescricao==='ppe'?'active':''}" data-val="ppe">Pretensão Executória (pena aplicada)</div>
+    </div>
+    <div class="toggle-row"><input type="checkbox" id="chkMetade" ${state.reduzMetadePrescricao?'checked':''}/><label for="chkMetade">Reduzir pela metade — agente menor de 21 anos na data do fato ou maior de 70 na data da sentença (art. 115, CP)</label></div>
+    <div class="result-banner">
+      <div>Base de cálculo: <strong>${fmtDiasCurto(baseAnos*360)}</strong></div>
+      <div class="big">Prescrição: ${presc.prazo} anos</div>
+    </div>
+  `;
+}
+
+function viewMemoria(){
+  return `
+    <div class="stage-head">
+      <div><div class="eyebrow">Resumo</div><h2>Memória de Cálculo</h2></div>
+      <div class="legal-basis">Pronto para colar em petição</div>
+    </div>
+    <div class="memoria-box" id="memoriaTexto">${gerarMemoria()}</div>
+    <div style="margin-top:16px; display:flex; align-items:center;">
+      <button class="btn-add" id="btnCopiarMemoria2">Copiar texto</button>
+      <span class="copied-flag" id="flagCopiado2" style="display:none;">Copiado!</span>
+    </div>
+  `;
+}
+
+/* ============================================================
+   MEMÓRIA DE CÁLCULO (texto)
+   ============================================================ */
+function gerarMemoria(){
+  const f1 = calcFase1(); const f2 = calcFase2(f1); const f3 = calcFase3(f2);
+  const reg = calcRegime(f3.penaFinal, f1);
+  const baseAnos = state.tipoPrescricao==='ppp' ? f1.max/360 : f3.penaFinal/360;
+  const presc = calcPrescricao(baseAnos);
+  const caseId = document.getElementById('caseId') ? document.getElementById('caseId').value : '';
+
+  let txt = '';
+  txt += 'MEMÓRIA DE CÁLCULO — DOSIMETRIA DA PENA (art. 68, CP)\\n';
+  if(caseId) txt += 'Processo: ' + caseId + '\\n';
+  txt += '='.repeat(58) + '\\n\\n';
+
+  txt += '1ª FASE — PENA-BASE (art. 59, CP)\\n';
+  txt += '-'.repeat(58) + '\\n';
+  txt += 'Pena mínima legal: ' + fmtYMD(diasToYMD(f1.min)) + '\\n';
+  txt += 'Pena máxima legal: ' + fmtYMD(diasToYMD(f1.max)) + '\\n';
+  txt += 'Base de incidência: ' + (f1.usaMinima?'pena mínima':'valor digitado') + ' (' + fmtYMD(diasToYMD(f1.baseValor)) + ')\\n';
+  txt += 'Fração aplicada: ' + f1.fracLabel + ' (incremento: ' + fmtYMD(diasToYMD(f1.unidade)) + ')\\n';
+  txt += '=> PENA-BASE FIXADA: ' + fmtYMD(diasToYMD(f1.penaBase)) + '\\n\\n';
+
+  txt += '2ª FASE — AGRAVANTES E ATENUANTES (arts. 61 a 66, CP)\\n';
+  txt += '-'.repeat(58) + '\\n';
+  if(f2.trilha.length===0){
+    txt += '  Nenhuma agravante ou atenuante informada.\\n';
+  } else {
+    f2.trilha.forEach(c=>{
+      const sinal = c.sinal==='agravante' ? '(+)' : '(−)';
+      const tipo = c.sinal==='agravante' ? 'Agravante' : 'Atenuante';
+      txt += '  ' + sinal + ' ' + tipo + ': ' + c.label + ' — fração ' + c.fracLabel + ': ' + fmtYMD(diasToYMD(Math.abs(c.delta))) + '\\n';
+    });
+  }
+  if(f2.estourouMinimo) txt += '  Observação: resultado ajustado ao piso legal (Súmula 231/STJ).\\n';
+  txt += '=> PENA INTERMEDIÁRIA: ' + fmtYMD(diasToYMD(f2.pena2)) + '\\n\\n';
+
+  txt += '3ª FASE — CAUSAS DE AUMENTO E DIMINUIÇÃO\\n';
+  txt += '-'.repeat(58) + '\\n';
+  if(f3.trilha.length===0){
+    txt += '  Nenhuma causa de aumento ou diminuição aplicada.\\n';
+  } else {
+    f3.trilha.forEach(t=>{
+      const sinal = t.delta>=0 ? '+' : '−';
+      const fracTxt = t.fracLabel ? t.fracLabel : (Math.round(t.frac*100) + '%');
+      txt += '  ' + t.label + ' (' + t.art + ') — fração ' + fracTxt + ': '
+           + fmtYMD(diasToYMD(t.antes)) + ' ' + sinal + ' ' + fmtYMD(diasToYMD(Math.abs(t.delta))) + ' = ' + fmtYMD(diasToYMD(t.depois)) + '\\n';
+    });
+  }
+  txt += '=> PENA DEFINITIVA: ' + fmtYMD(diasToYMD(f3.penaFinal)) + '\\n\\n';
+
+  txt += 'REGIME INICIAL DE CUMPRIMENTO (art. 33, CP)\\n';
+  txt += '-'.repeat(58) + '\\n';
+  txt += 'Espécie de pena: ' + (state.tipoPena==='reclusao'?'Reclusão':'Detenção') + '\\n';
+  txt += 'Reincidente: ' + (state.reincidente?'Sim':'Não') + '\\n';
+  txt += 'Circunstâncias judiciais consideradas: ' + (reg.favoraveis?'Favoráveis':'Desfavoráveis') + '\\n';
+  txt += '=> REGIME: ' + reg.regime.toUpperCase() + '\\n\\n';
+
+  txt += 'PRESCRIÇÃO (art. 109, CP)\\n';
+  txt += '-'.repeat(58) + '\\n';
+  txt += 'Modalidade: ' + (state.tipoPrescricao==='ppp' ? 'Pretensão Punitiva (pena máxima abstrata)' : 'Pretensão Executória (pena aplicada)') + '\\n';
+  txt += 'Base de cálculo: ' + fmtYMD(diasToYMD(baseAnos*360)) + '\\n';
+  if(presc.reduzida) txt += 'Prazo reduzido pela metade (art. 115, CP)\\n';
+  txt += '=> PRAZO PRESCRICIONAL: ' + presc.prazo + ' ANOS\\n\\n';
+
+  txt += '-'.repeat(58) + '\\n';
+  txt += 'Documento gerado como apoio técnico ao cálculo. As frações da 1ª e 2ª fases são estimativas de referência (critérios aceitos pelo STJ, ajustáveis conforme fundamentação do caso); a dosimetria final é ato de discricionariedade fundamentada do magistrado.';
+
+  return txt;
+}
+
+/* ============================================================
+   COPIAR
+   ============================================================ */
+function copiarMemoria(){
+  const texto = gerarMemoria();
+  navigator.clipboard.writeText(texto).then(()=>{
+    const btn = document.getElementById('btnCopiar');
+    if(btn){ const original = btn.textContent; btn.textContent='Copiado!'; setTimeout(()=>btn.textContent=original, 1600); }
+  });
+}
+
+/* ============================================================
+   EVENTOS DE CADA STAGE
+   ============================================================ */
+function attachStageEvents(id){
+  if(id==='fase1'){
+    ['minAnos','minMeses','minDias'].forEach((f,i)=>{
+      document.getElementById(f).addEventListener('input', e=>{
+        const keys=['anos','meses','dias'];
+        state.penaMin[keys[i]] = parseInt(e.target.value)||0;
+        renderStage(); renderLedger();
+      });
+    });
+    ['maxAnos','maxMeses','maxDias'].forEach((f,i)=>{
+      document.getElementById(f).addEventListener('input', e=>{
+        const keys=['anos','meses','dias'];
+        state.penaMax[keys[i]] = parseInt(e.target.value)||0;
+        renderStage(); renderLedger();
+      });
+    });
+    document.getElementById('tipoPena').addEventListener('change', e=>{
+      state.tipoPena = e.target.value; renderLedger();
+    });
+    document.querySelectorAll('.seg[data-key="__fase1base"]').forEach(seg=>{
+      seg.querySelectorAll('button').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          state.fase1Base = btn.dataset.v; renderStage(); renderLedger();
+        });
+      });
+    });
+    if(document.getElementById('baseCustomAnos')){
+      ['baseCustomAnos','baseCustomMeses','baseCustomDias'].forEach((f,i)=>{
+        document.getElementById(f).addEventListener('input', e=>{
+          const keys=['anos','meses','dias'];
+          state.fase1BaseCustom[keys[i]] = parseInt(e.target.value)||0;
+          renderStage(); renderLedger();
+        });
+      });
+      document.getElementById('btnPreencherIntervalo').addEventListener('click', ()=>{
+        const min = ymdToDias(state.penaMin), max = ymdToDias(state.penaMax);
+        state.fase1BaseCustom = diasToYMD(Math.max(max-min,0));
+        renderStage(); renderLedger();
+      });
+    }
+    document.getElementById('fase1FracTexto').addEventListener('input', e=>{
+      state.fase1Override.fracTexto = e.target.value; renderStage(); renderLedger();
+    });
+    document.getElementById('fase1FracPct').addEventListener('input', e=>{
+      state.fase1Override.pctTexto = e.target.value; renderStage(); renderLedger();
+    });
+    document.getElementById('btnResetFase1').addEventListener('click', ()=>{
+      state.fase1Override = {fracTexto:'', pctTexto:''}; renderStage(); renderLedger();
+    });
+  }
+  if(id==='fase2'){
+    const btnAdd = document.getElementById('btnAddFase2Causa');
+    if(btnAdd) btnAdd.addEventListener('click', ()=>{
+      const erroEl = document.getElementById('fase2Erro');
+      const labelInput = document.getElementById('fase2Label').value.trim();
+      const label = labelInput || (document.getElementById('fase2Sinal').value==='agravante' ? 'Agravante' : 'Atenuante');
+      const sinal = document.getElementById('fase2Sinal').value;
+      const fracTexto = document.getElementById('fase2FracTexto').value.trim();
+      const pctTexto = document.getElementById('fase2FracPct').value.trim();
+      const parsed = parseFracOrPct(fracTexto, pctTexto);
+
+      if(!parsed){
+        erroEl.style.display = 'block';
+        erroEl.textContent = fracTexto || pctTexto
+          ? 'Não consegui entender esse valor. Use um formato como "1/6" ou "33".'
+          : 'Preencha a fração (ex: 1/6) ou a porcentagem antes de adicionar.';
+        return;
+      }
+      erroEl.style.display = 'none';
+      state.fase2Causas.push({label, sinal, frac: parsed.frac, fracLabel: parsed.fracLabel});
+      document.getElementById('fase2Label').value = '';
+      document.getElementById('fase2FracTexto').value = '';
+      document.getElementById('fase2FracPct').value = '';
+      renderStage(); renderLedger();
+    });
+    document.querySelectorAll('.btnRemFase2').forEach(b=>{
+      b.addEventListener('click', ()=>{ state.fase2Causas.splice(parseInt(b.dataset.idx),1); renderStage(); renderLedger(); });
+    });
+  }
+  if(id==='fase3'){
+    const btnAdd = document.getElementById('btnAddCustom');
+    if(btnAdd) btnAdd.addEventListener('click', ()=>{
+      const erroEl = document.getElementById('customErro');
+      const labelInput = document.getElementById('customLabel').value.trim();
+      const label = labelInput || 'Causa personalizada';
+      const sinal = document.getElementById('customSinal').value;
+      const fracTexto = document.getElementById('customFracTexto').value.trim();
+      const pctTexto = document.getElementById('customFrac').value.trim();
+      const pct = parseFloat(pctTexto);
+      let frac = null, fracLabel = null;
+      if(fracTexto){
+        const m = fracTexto.match(/^(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)$/);
+        if(m){
+          const num = parseFloat(m[1].replace(',','.'));
+          const den = parseFloat(m[2].replace(',','.'));
+          if(den > 0){ frac = num/den; fracLabel = m[1] + '/' + m[2]; }
+        } else {
+          const v = parseFloat(fracTexto.replace(',','.').replace('%',''));
+          if(!isNaN(v) && v>0){ frac = v>1 ? v/100 : v; fracLabel = (Math.round(frac*1000)/10) + '%'; }
+        }
+      }
+      if(frac===null && pctTexto && !isNaN(pct) && pct>0){ frac = pct/100; fracLabel = pct + '%'; }
+
+      if(frac===null || frac<=0){
+        erroEl.style.display = 'block';
+        erroEl.textContent = fracTexto || pctTexto
+          ? 'Não consegui entender esse valor. Use um formato como "1/6" ou "33".'
+          : 'Preencha a fração (ex: 1/6) ou a porcentagem antes de adicionar.';
+        return;
+      }
+      erroEl.style.display = 'none';
+      state.customCauses.push({label, sinal, frac, fracLabel});
+      document.getElementById('customLabel').value = '';
+      document.getElementById('customFracTexto').value = '';
+      document.getElementById('customFrac').value = '';
+      renderStage(); renderLedger();
+    });
+    document.querySelectorAll('.btnRemCustom').forEach(b=>{
+      b.addEventListener('click', ()=>{ state.customCauses.splice(parseInt(b.dataset.idx),1); renderStage(); renderLedger(); });
+    });
+  }
+  if(id==='regime'){
+    document.getElementById('chkReincidente').addEventListener('change', e=>{ state.reincidente=e.target.checked; renderStage(); renderLedger(); });
+    document.getElementById('favoraveis').addEventListener('change', e=>{
+      const v = e.target.value;
+      state.circFavoraveis = v==='auto' ? null : (v==='sim');
+      renderStage(); renderLedger();
+    });
+  }
+  if(id==='prescricao'){
+    document.querySelectorAll('.radio-pill').forEach(p=>{
+      p.addEventListener('click', ()=>{ state.tipoPrescricao=p.dataset.val; renderStage(); renderLedger(); });
+    });
+    document.getElementById('chkMetade').addEventListener('change', e=>{ state.reduzMetadePrescricao=e.target.checked; renderStage(); renderLedger(); });
+  }
+  if(id==='memoria'){
+    const btn = document.getElementById('btnCopiarMemoria2');
+    btn.addEventListener('click', ()=>{
+      const texto = gerarMemoria();
+      navigator.clipboard.writeText(texto).then(()=>{
+        document.getElementById('flagCopiado2').style.display='inline';
+        setTimeout(()=>document.getElementById('flagCopiado2').style.display='none', 1800);
+      });
+    });
+  }
+}
+
+function renderNavBtns(){
+  const stage = document.getElementById('stage');
+  const nav = document.createElement('div');
+  nav.className = 'nav-btns';
+  nav.innerHTML = `
+    <button id="btnPrev" ${state.step===0?'disabled':''}>&larr; Anterior</button>
+    <button class="primary" id="btnNext" ${state.step===STEPS.length-1?'disabled':''}>Próxima fase &rarr;</button>
+  `;
+  stage.appendChild(nav);
+  const p = document.getElementById('btnPrev'); if(p) p.addEventListener('click', ()=>{ state.step=Math.max(0,state.step-1); renderAll(); });
+  const n = document.getElementById('btnNext'); if(n) n.addEventListener('click', ()=>{ state.step=Math.min(STEPS.length-1,state.step+1); renderAll(); });
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+function renderAll(){
+  renderSpine();
+  renderStage();
+  renderLedger();
+}
+document.getElementById('caseId').addEventListener('input', ()=>{});
+renderAll();
+</script>
+</body>
+</html>
